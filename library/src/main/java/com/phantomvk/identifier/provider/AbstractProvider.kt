@@ -32,11 +32,11 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
   }
 
   protected fun isPackageInfoExisted(packageName: String): Boolean {
-    return config.context.packageManager.getPackageInfo(packageName, 0) != null
+    return try { config.context.packageManager.getPackageInfo(packageName, 0) != null } catch (_: Throwable) { false }
   }
 
   protected fun isContentProviderExisted(packageName: String): Boolean {
-    return config.context.packageManager.resolveContentProvider(packageName, 0) != null
+    return try { config.context.packageManager.resolveContentProvider(packageName, 0) != null } catch (_: Throwable) { false }
   }
 
   protected fun readBoolean(

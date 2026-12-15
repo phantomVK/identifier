@@ -356,12 +356,12 @@ internal class SerialRunnable(
       return
     }
 
-    if (isSysPropertyContainsKey("init.svc.ldinit") || isBrand("LEIDIAN", "LEIDIAN")) {
+    if (isPackageInfoExisted("com.android.flysilkworm")) {
       providers.add(LeidianProvider(config))
       return
     }
 
-    if ("true".equals(getSysProperty("persist.sys.oaid.enable", "false"), true)) {
+    if (isContentProviderExisted("com.zuoyebang.iot.oaid")) {
       providers.add(ZuoyebangProvider(config))
       return
     }
