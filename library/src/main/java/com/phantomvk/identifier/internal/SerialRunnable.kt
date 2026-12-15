@@ -1,7 +1,6 @@
 package com.phantomvk.identifier.internal
 
 import android.os.Build
-import android.os.Handler
 import android.os.Looper
 import android.os.SystemProperties
 import com.phantomvk.identifier.disposable.Disposable
@@ -25,6 +24,7 @@ import com.phantomvk.identifier.provider.HuaweiContentProvider
 import com.phantomvk.identifier.provider.HuaweiSdkProvider
 import com.phantomvk.identifier.provider.HuaweiServiceProvider
 import com.phantomvk.identifier.provider.HuaweiSettingsProvider
+import com.phantomvk.identifier.provider.LeidianProvider
 import com.phantomvk.identifier.provider.MeizuProvider
 import com.phantomvk.identifier.provider.NO_IMPLEMENTATION_FOUND
 import com.phantomvk.identifier.provider.NubiaProvider
@@ -39,10 +39,13 @@ import com.phantomvk.identifier.provider.QikuBinderProvider
 import com.phantomvk.identifier.provider.QikuServiceProvider
 import com.phantomvk.identifier.provider.SamsungProvider
 import com.phantomvk.identifier.provider.VivoProvider
+import com.phantomvk.identifier.provider.XiaomiContentProvider
 import com.phantomvk.identifier.provider.XiaomiProvider
 import com.phantomvk.identifier.provider.XtcProvider
 import com.phantomvk.identifier.provider.ZteProvider
 import com.phantomvk.identifier.provider.ZuiProvider
+import com.phantomvk.identifier.provider.ZuoyebangContentProvider
+import com.phantomvk.identifier.provider.ZuoyebangProvider
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SerialRunnable(
@@ -239,8 +242,13 @@ internal class SerialRunnable(
   }
 
   private fun addProviders(providers: ArrayList<AbstractProvider>) {
-    if (isBrand("360", "360")) {
+    if (isBrand("360", "360")
+      || isBrand("360UI", "360UI")
+      || isBrand("360UI", "360")
+      || isContentProviderExisted("com.qiku.id")
+    ) {
       providers.add(QikuBinderProvider(config))
+      providers.add(QikuServiceProvider(config))
       return
     }
 
@@ -304,6 +312,7 @@ internal class SerialRunnable(
       || isSysPropertyContainsKey("ro.miui.ui.version.name")
     ) {
       providers.add(XiaomiProvider(config))
+      providers.add(XiaomiContentProvider(config))
       return
     }
 
@@ -354,6 +363,17 @@ internal class SerialRunnable(
 
     if (isSysPropertyContainsKey("ro.build.freeme.label")) {
       providers.add(FreemeProvider(config))
+      return
+    }
+
+    if (isPackageInfoExisted("com.android.flysilkworm")) {
+      providers.add(LeidianProvider(config))
+      return
+    }
+
+    if (isContentProviderExisted("com.zuoyebang.iot.oaid")) {
+      providers.add(ZuoyebangContentProvider(config))
+      providers.add(ZuoyebangProvider(config))
       return
     }
 
