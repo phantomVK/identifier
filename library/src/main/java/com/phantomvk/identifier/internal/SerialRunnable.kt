@@ -1,7 +1,6 @@
 package com.phantomvk.identifier.internal
 
 import android.os.Build
-import android.os.Handler
 import android.os.Looper
 import android.os.SystemProperties
 import com.phantomvk.identifier.disposable.Disposable
@@ -45,6 +44,7 @@ import com.phantomvk.identifier.provider.XiaomiProvider
 import com.phantomvk.identifier.provider.XtcProvider
 import com.phantomvk.identifier.provider.ZteProvider
 import com.phantomvk.identifier.provider.ZuiProvider
+import com.phantomvk.identifier.provider.ZuoyebangContentProvider
 import com.phantomvk.identifier.provider.ZuoyebangProvider
 
 internal class SerialRunnable(
@@ -362,6 +362,7 @@ internal class SerialRunnable(
     }
 
     if (isContentProviderExisted("com.zuoyebang.iot.oaid")) {
+      providers.add(ZuoyebangContentProvider(config))
       providers.add(ZuoyebangProvider(config))
       return
     }
