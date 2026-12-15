@@ -1,38 +1,39 @@
 ## Verified provider list
 
-|          Provider          |   Manufacturer   | oaid | aaid | vaid |
-|:--------------------------:|:----------------:|:----:|:----:|:----:|
-|      AsusProvider.kt       |       ASUS       |  Y   |  Y   |  Y   |
-| CoolpadServiceProvider.kt  |     Coolpad      |  Y   |  Y   |  Y   |
-| CoolpadSettingsProvider.kt |     Coolpad      |  Y   |      |      |
-|     CooseaProvider.kt      |                  |      |      |      |
-|     FreemeProvider.kt      |                  |      |      |      |
-|   GoogleAdsIdProvider.kt   |                  |  Y   |      |      |
-|    HonorSdkProvider.kt     |      Honor       |  Y   |      |      |
-|  HonorServiceProvider.kt   |      Honor       |  Y   |      |      |
-|  HonorSettingsProvider.kt  |      Honor       |  Y   |      |      |
-|  HuaweiContentProvider.kt  |      Huawei      |  Y   |  Y   |      |
-|    HuaweiSdkProvider.kt    |      Huawei      |  Y   |  Y   |      |
-|  HuaweiServiceProvider.kt  |      Huawei      |  Y   |  Y   |      |
-| HuaweiSettingsProvider.kt  |      Huawei      |  Y   |  Y   |      |
-|     LeidianProvider.kt     |     Leidian      |      |      |      |
-|      MeizuProvider.kt      |      Meizu       |  Y   |  Y   |      |
-|      NubiaProvider.kt      |      Nubia       |  Y   |  Y   |  Y   |
-|   OppoColorOsProvider.kt   |       Oppo       |  Y   |  Y   |      |
-|   OppoContentProvider.kt   |       Oppo       |  Y   |  Y   |      |
-|   OppoHeyTapProvider.kt    |       Oppo       |  Y   |  Y   |      |
-|     OppoIdProvider.kt      |       Oppo       |  Y   |  Y   |      |
-|      PicoProvider.kt       |       Pico       |      |      |      |
-|   QikuBinderProvider.kt    |       Qiku       |  Y   |      |      |
-|   QikuServiceProvider.kt   |       Qiku       |      |      |      |
-|     SamsungProvider.kt     |     Samsung      |  Y   |  Y   |  Y   |
-|      VivoProvider.kt       |       Vivo       |  Y   |  Y   |      |
-|     XiaomiProvider.kt      |      Xiaomi      |  Y   |  Y   |  Y   |
-|  XiaomiContentProvider.kt  |      Xiaomi      |  Y   |  Y   |  Y   |
-|       XtcProvider.kt       |                  |      |      |      |
-|       ZteProvider.kt       |       ZTE        |  Y   |  Y   |  Y   |
-|       ZuiProvider.kt       | Lenovo, Motorola |  Y   |  Y   |  Y   |
-|    ZuoyebangProvider.kt    |    Zuoyebang     |      |      |      |
+|          Provider           |   Manufacturer   | oaid | aaid | vaid |
+|:---------------------------:|:----------------:|:----:|:----:|:----:|
+|       AsusProvider.kt       |       ASUS       |  Y   |  Y   |  Y   |
+|  CoolpadServiceProvider.kt  |     Coolpad      |  Y   |  Y   |  Y   |
+| CoolpadSettingsProvider.kt  |     Coolpad      |  Y   |      |      |
+|      CooseaProvider.kt      |                  |      |      |      |
+|      FreemeProvider.kt      |                  |      |      |      |
+|   GoogleAdsIdProvider.kt    |                  |  Y   |      |      |
+|     HonorSdkProvider.kt     |      Honor       |  Y   |      |      |
+|   HonorServiceProvider.kt   |      Honor       |  Y   |      |      |
+|  HonorSettingsProvider.kt   |      Honor       |  Y   |      |      |
+|  HuaweiContentProvider.kt   |      Huawei      |  Y   |  Y   |      |
+|    HuaweiSdkProvider.kt     |      Huawei      |  Y   |  Y   |      |
+|  HuaweiServiceProvider.kt   |      Huawei      |  Y   |  Y   |      |
+|  HuaweiSettingsProvider.kt  |      Huawei      |  Y   |  Y   |      |
+|     LeidianProvider.kt      |     Leidian      |      |      |      |
+|      MeizuProvider.kt       |      Meizu       |  Y   |  Y   |      |
+|      NubiaProvider.kt       |      Nubia       |  Y   |  Y   |  Y   |
+|   OppoColorOsProvider.kt    |       Oppo       |  Y   |  Y   |      |
+|   OppoContentProvider.kt    |       Oppo       |  Y   |  Y   |      |
+|    OppoHeyTapProvider.kt    |       Oppo       |  Y   |  Y   |      |
+|      OppoIdProvider.kt      |       Oppo       |  Y   |  Y   |      |
+|       PicoProvider.kt       |       Pico       |      |      |      |
+|    QikuBinderProvider.kt    |       Qiku       |  Y   |      |      |
+|   QikuServiceProvider.kt    |       Qiku       |      |      |      |
+|     SamsungProvider.kt      |     Samsung      |  Y   |  Y   |  Y   |
+|       VivoProvider.kt       |       Vivo       |  Y   |  Y   |      |
+|      XiaomiProvider.kt      |      Xiaomi      |  Y   |  Y   |  Y   |
+|  XiaomiContentProvider.kt   |      Xiaomi      |  Y   |  Y   |  Y   |
+|       XtcProvider.kt        |                  |      |      |      |
+|       ZteProvider.kt        |       ZTE        |  Y   |  Y   |  Y   |
+|       ZuiProvider.kt        | Lenovo, Motorola |  Y   |  Y   |  Y   |
+| ZuoyebangContentProvider.kt |    Zuoyebang     |      |      |      |
+|    ZuoyebangProvider.kt     |    Zuoyebang     |      |      |      |
 
 ## Compatible Android device list.
 
