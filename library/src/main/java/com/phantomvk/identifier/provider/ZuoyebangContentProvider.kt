@@ -6,11 +6,6 @@ import com.phantomvk.identifier.model.ProviderConfig
 internal class ZuoyebangContentProvider(config: ProviderConfig) : AbstractProvider(config) {
 
   override fun run() {
-    if (!isContentProviderExisted("com.zuoyebang.iot.oaid")) {
-      getConsumer().onError(NOT_SUPPORTED)
-      return
-    }
-
     val uri = Uri.parse("content://com.zuoyebang.iot.oaid/data")
     val cursor = try {
       config.context.contentResolver.query(uri, null, null, null, null)
