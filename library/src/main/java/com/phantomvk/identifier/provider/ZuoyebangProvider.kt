@@ -1,6 +1,5 @@
 package com.phantomvk.identifier.provider
 
-import com.phantomvk.identifier.model.IdentifierResult
 import com.phantomvk.identifier.model.ProviderConfig
 import com.zuoyebang.iot.oaid.OaidApi
 
@@ -17,7 +16,6 @@ internal class ZuoyebangProvider(config: ProviderConfig) : AbstractProvider(conf
       }
     }
 
-    val oaid = OaidApi.getOaid(config.context)
-    getConsumer().onSuccess(IdentifierResult(oaid))
+    checkId(OaidApi.getOaid(config.context), getConsumer())
   }
 }
