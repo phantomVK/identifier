@@ -23,8 +23,8 @@ internal class CooseaProvider(config: ProviderConfig) : AbstractProvider(config)
     when (val r = checkId(invokeString(manager, "obtainOaid"))) {
       is Failed -> getConsumer().onError(r.msg, r.throwable)
       is Success -> {
-        val aaid = if (config.idConfig.isAaidEnabled) invokeString(manager, "obtainAaid") else null
-        val vaid = if (config.idConfig.isVaidEnabled) invokeString(manager, "obtainVaid") else null
+        val aaid = if (config.idConfig.isAaidEnabled) checkId(invokeString(manager, "obtainAaid")).id else null
+        val vaid = if (config.idConfig.isVaidEnabled) checkId(invokeString(manager, "obtainVaid")).id else null
         getConsumer().onSuccess(IdentifierResult(r.id, aaid, vaid))
       }
     }
