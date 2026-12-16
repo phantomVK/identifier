@@ -22,7 +22,7 @@ internal class QikuServiceProvider(config: ProviderConfig) : AbstractProvider(co
 
   override fun call(binder: IBinder): BinderResult {
     if (!readBoolean(binder, 1, true)) {
-      return Failed(NOT_SUPPORTED)
+      return Failed(LIMIT_AD_TRACKING_IS_ENABLED)
     }
 
     return when (val o = getId(binder, 3)) {
