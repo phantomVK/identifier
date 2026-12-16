@@ -177,11 +177,7 @@ internal class SerialRunnable(
 
   override fun onError(msg: String, throwable: Throwable?) {
     if (config.isMergeRequests) {
-      val subscribers = removeRunnableSet(config.getCacheKey(), this)
-      cancelQuery()
-      subscribers?.forEach { r ->
-        r.invokeCallback { it.onError(msg, throwable) }
-      }
+      completeMergedRequest { it.onError(msg, throwable) }
       return
     }
 
@@ -190,15 +186,21 @@ internal class SerialRunnable(
 
   override fun onSuccess(result: IdentifierResult) {
     if (config.isMergeRequests) {
-      val subscribers = removeRunnableSet(config.getCacheKey(), this)
-      cancelQuery()
-      subscribers?.forEach { r ->
-        r.invokeCallback { it.onSuccess(result) }
-      }
+      completeMergedRequest { it.onSuccess(result) }
       return
     }
 
     invokeCallback { it.onSuccess(result) }
+  }
+
+  private fun completeMergedRequest(callback: (Consumer) -> Unit) {
+    val subscribers = removeRunnableSet(config.getCacheKey(), this)
+    cancelQuery()
+    subscribers?.forEach { subscriber ->
+      subscriber.invokeCallback { consumer ->
+        try { callback(consumer) } catch (_: Throwable) { }
+      }
+    }
   }
 
   override fun dispose() {

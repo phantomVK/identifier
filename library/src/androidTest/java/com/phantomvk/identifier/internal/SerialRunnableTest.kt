@@ -17,7 +17,7 @@ class SerialRunnableTest {
   private val tasks = ArrayList<Runnable>()
   private val result = IdentifierResult("test-oaid")
 
-  private class Callback : Consumer {
+  private class Callback(private val onCall: () -> Unit = {}) : Consumer {
     var result: IdentifierResult? = null
     var error: String? = null
     var calls = 0
@@ -25,11 +25,13 @@ class SerialRunnableTest {
     override fun onSuccess(result: IdentifierResult) {
       this.result = result
       calls++
+      onCall()
     }
 
     override fun onError(msg: String, throwable: Throwable?) {
       error = msg
       calls++
+      onCall()
     }
   }
 
@@ -119,6 +121,48 @@ class SerialRunnableTest {
     val next = start(config(Callback()))
     assertEquals(2, tasks.size)
     next.onSuccess(result)
+  }
+
+  @Test
+  fun mergedSuccessContinuesAfterSubscriberThrows() {
+    assertMergedCallbacksContinue { owner, callback ->
+      owner.onSuccess(result)
+      assertEquals(result, callback.result)
+      assertNull(callback.error)
+    }
+  }
+
+  @Test
+  fun mergedErrorContinuesAfterSubscriberThrows() {
+    val error = "query failed"
+    assertMergedCallbacksContinue { owner, callback ->
+      owner.onError(error, null)
+      assertEquals(error, callback.error)
+      assertNull(callback.result)
+    }
+  }
+
+  private fun assertMergedCallbacksContinue(complete: (SerialRunnable, Callback) -> Unit) {
+    var calls = 0
+    val onCall: () -> Unit = {
+      calls++
+      if (calls == 1) {
+        throw IllegalStateException("subscriber failed")
+      }
+    }
+
+    val ownerCallback = Callback(onCall)
+    val owner = start(config(ownerCallback))
+    val followerCallback = Callback(onCall)
+    val follower = start(config(followerCallback))
+
+    assertEquals(1, tasks.size)
+    complete(owner, followerCallback)
+
+    assertEquals(1, ownerCallback.calls)
+    assertEquals(1, followerCallback.calls)
+    assertTrue(owner.isDisposed())
+    assertTrue(follower.isDisposed())
   }
 
   @Test
