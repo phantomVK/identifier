@@ -126,7 +126,7 @@ internal class SerialRunnable(
       }
 
       override fun onError(msg: String, throwable: Throwable?) {
-        execute(providers, index + 1)
+        config.executor.execute { execute(providers, index + 1) }
       }
     })
 
