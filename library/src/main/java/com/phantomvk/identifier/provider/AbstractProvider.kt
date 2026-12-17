@@ -105,7 +105,7 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
   protected fun checkId(id: String?, callback: Consumer? = null): BinderResult {
     val result = when {
       id.isNullOrBlank() -> Failed(ID_IS_NULL_OR_BLANK)
-      id.any { it != '0' && it != '-' } -> Success(id, null, null)
+      id.any { it != '0' && it != '-' && !it.isWhitespace() } -> Success(id, null, null)
       else -> Failed(ID_IS_INVALID)
     }
 
