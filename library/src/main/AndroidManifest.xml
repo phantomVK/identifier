@@ -36,14 +36,36 @@
 
         <!-- oppo -->
         <package android:name="com.heytap.openid" />
+        <package android:name="com.coloros.mcs" />
+        <provider android:authorities="com.oplus.omes.ids_provider" />
 
         <!-- 360 -->
         <package android:name="com.qiku.id" />
+        <provider android:authorities="com.qiku.id" />
 
         <!-- huawei -->
         <package android:name="com.huawei.hwid" />
         <package android:name="com.huawei.hwid.tv" />
         <package android:name="com.huawei.hms" />
+        <provider android:authorities="com.huawei.hwid.pps.apiprovider" />
+
+        <!-- honor -->
+        <package android:name="com.hihonor.id" />
+
+        <!-- vivo -->
+        <provider android:authorities="com.vivo.vms.IdProvider" />
+
+        <!-- meizu -->
+        <provider android:authorities="com.meizu.flyme.openidsdk" />
+
+        <!-- leidian -->
+        <package android:name="com.android.flysilkworm" />
+
+        <!-- zuoyebang -->
+        <provider android:authorities="com.zuoyebang.iot.oaid" />
+
+        <!-- xtc -->
+        <provider android:authorities="com.xtc.provider" />
 
         <!-- asus -->
         <package android:name="com.asus.msa.SupplementaryDID" />
