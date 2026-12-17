@@ -32,24 +32,22 @@ internal class HonorServiceProvider(config: ProviderConfig) : AbstractProvider(c
       override fun onResult(i: Int, bundle: Bundle?) {
         when (code) {
           2 -> {
-            if (i == 0 && bundle != null) {
-              verifyResult(checkId(bundle.getString("oa_id_flag")))
+            val result = if (i == 0 && bundle != null) {
+              checkId(bundle.getString("oa_id_flag"))
             } else {
-              getConsumer().onError(BUNDLE_IS_NULL)
+              Failed(BUNDLE_IS_NULL)
             }
-            unbindServiceQuietly(conn)
+            completeServiceQuery(conn, result)
           }
 
           3 -> {
             when {
               i != 0 -> {
-                getConsumer().onError(BUNDLE_IS_NULL)
-                unbindServiceQuietly(conn)
+                completeServiceQuery(conn, Failed(BUNDLE_IS_NULL))
               }
 
               bundle?.getBoolean("oa_id_limit_state") == true -> {
-                getConsumer().onError(LIMIT_AD_TRACKING_IS_ENABLED)
-                unbindServiceQuietly(conn)
+                completeServiceQuery(conn, Failed(LIMIT_AD_TRACKING_IS_ENABLED))
               }
 
               else -> callBinder(2, remote, conn)
@@ -67,8 +65,7 @@ internal class HonorServiceProvider(config: ProviderConfig) : AbstractProvider(c
       remote.transact(code, data, reply, 0)
       reply.readException()
     } catch (t: Throwable) {
-      getConsumer().onError(EXCEPTION_THROWN, t)
-      unbindServiceQuietly(conn)
+      completeServiceQuery(conn, Failed(EXCEPTION_THROWN, t))
     } finally {
       reply.recycle()
       data.recycle()
