@@ -17,7 +17,7 @@ public final class IdentifierManager {
     private final ProviderConfig config;
 
     private IdentifierManager(ProviderConfig config) {
-        this.config = config;
+        this.config = config.clone();
     }
 
     @NonNull
