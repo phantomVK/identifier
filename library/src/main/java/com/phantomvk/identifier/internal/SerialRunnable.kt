@@ -358,11 +358,6 @@ internal class SerialRunnable(
   }
 
   private fun addExperimentalProviders(providers: ArrayList<AbstractProvider>) {
-    if (isBrand("360", "360")) {
-      providers.add(QikuServiceProvider(config))
-      return
-    }
-
     if (isSysPropertyContainsKey("ro.build.freeme.label")) {
       providers.add(FreemeProvider(config))
       return
