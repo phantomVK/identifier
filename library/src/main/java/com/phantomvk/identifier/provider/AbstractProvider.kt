@@ -105,7 +105,7 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
   protected fun checkId(id: String?, callback: Consumer? = null): BinderResult {
     val result = when {
       id.isNullOrBlank() -> Failed(ID_IS_NULL_OR_BLANK)
-      id.any { it != '0' && it != '-' } -> Success(id, null, null)
+      id.any { it != '0' && it != '-' && !it.isWhitespace() } -> Success(id, null, null)
       else -> Failed(ID_IS_INVALID)
     }
 
@@ -128,11 +128,6 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
     }
   }
 
-  private fun unbindServiceOnError(conn: ServiceConnection, msg: String, t: Throwable?) {
-    getConsumer().onError(msg, t)
-    unbindServiceQuietly(conn)
-  }
-
   protected fun unbindServiceQuietly(conn: ServiceConnection) {
     config.removeServiceConn(conn)
 
@@ -143,10 +138,15 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
     }
   }
 
-  protected fun verifyResult(r: BinderResult) {
-    when (r) {
-      is Success -> getConsumer().onSuccess(IdentifierResult(r.id, r.aaid, r.vaid))
-      is Failed -> getConsumer().onError(r.msg, r.throwable)
+  protected fun completeServiceQuery(
+    conn: ServiceConnection,
+    result: BinderResult
+  ) {
+    unbindServiceQuietly(conn)
+
+    when (result) {
+      is Success -> getConsumer().onSuccess(IdentifierResult(result.id, result.aaid, result.vaid))
+      is Failed -> getConsumer().onError(result.msg, result.throwable)
     }
   }
 
@@ -159,40 +159,44 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
         }
 
         config.executor.execute {
-          try {
+          val result = try {
             if (callback != null) {
               callback.invoke(service, this)
-            } else {
-              verifyResult(call(service))
-              unbindServiceQuietly(this)
+              return@execute
             }
+
+            call(service)
           } catch (t: Throwable) {
-            unbindServiceOnError(this, EXCEPTION_THROWN, t)
+            Failed(EXCEPTION_THROWN, t)
           }
+          completeServiceQuery(this, result)
         }
       }
 
       override fun onServiceDisconnected(name: ComponentName) {
-        unbindServiceOnError(this, "Service is disconnected.", null)
+        completeServiceQuery(this, Failed("Service is disconnected."))
       }
 
       override fun onBindingDied(name: ComponentName) {
-        unbindServiceOnError(this, "Service is on binding died.", null)
+        completeServiceQuery(this, Failed("Service is on binding died."))
       }
 
       override fun onNullBinding(name: ComponentName) {
-        unbindServiceOnError(this, "Service is on null binding.", null)
+        completeServiceQuery(this, Failed("Service is on null binding."))
       }
     }
 
     config.addServiceConn(conn)
 
-    try {
-      if (!config.context.bindService(intent, conn, Context.BIND_AUTO_CREATE)) {
-        unbindServiceOnError(conn, "Bind service return false.", null)
-      }
+    val bound = try {
+      config.context.bindService(intent, conn, Context.BIND_AUTO_CREATE)
     } catch (t: Throwable) {
-      unbindServiceOnError(conn, "Bind service error.", t)
+      completeServiceQuery(conn, Failed("Bind service error.", t))
+      return
+    }
+
+    if (!bound) {
+      completeServiceQuery(conn, Failed("Bind service return false."))
     }
   }
 

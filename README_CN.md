@@ -48,46 +48,55 @@ dependencies {
 使用
 -------
 
-在app的 Application.class 初始化 IdentifierManager。本初始化逻辑不耗时，可以放心在主线程执行。
+在应用的 `Application.onCreate()` 中调用 `initIdentifier()`，并传入一个读取应用当前隐私同意状态的函数。
 
 ```kotlin
-class Application : android.app.Application() {
-  override fun onCreate() {
-    super.onCreate()
+import android.content.Context
+import com.phantomvk.identifier.IdentifierManager
+import java.util.concurrent.Executors
 
-    IdentifierManager.Builder(applicationContext)
-      .setDebug(false)
-      .setExecutor { Thread(it).start() } // 可选: 设置自定义ThreadPoolExecutor
-      .setLogger(LoggerImpl())
-      .setMergeRequests(false) // 可选：合并多个请求，默认关闭
-      .build()
-  }
+fun initIdentifier(context: Context, isPrivacyAccepted: () -> Boolean) {
+  IdentifierManager.Builder(context)
+    .setDebug(false)
+    .setExecutor(Executors.newSingleThreadExecutor()) // 可选：传入 ExecutorService
+    .setMergeRequests(false) // 可选：合并请求，默认关闭
+    .setPrivacyAcceptedListener { isPrivacyAccepted() }
+    .build()
 }
 ```
 
-如何获取标识符
+使用库的默认线程池时可省略 `setExecutor()`。如需自定义日志，可在 Builder 上调用 `setLogger()`。
+
+如何获取标识符：
 
 ```kotlin
-val consumer = object : Consumer {
-  override fun onSuccess(result: IdentifierResult) {}
-  override fun onError(msg: String, throwable: Throwable?) {}
-}
+import com.phantomvk.identifier.IdentifierManager
+import com.phantomvk.identifier.disposable.Disposable
+import com.phantomvk.identifier.functions.Consumer
+import com.phantomvk.identifier.model.IdConfig
+import com.phantomvk.identifier.model.IdentifierResult
+import com.phantomvk.identifier.model.MemoryConfig
 
-IdentifierManager.build()
-  .enableAsyncCallback(false) // 可选：在异步线程执行结果回调，默认为关闭
-  .enableExperimental(false)
-  .enableMemCache(false)
-  .enableVerifyLimitAdTracking(false)
-  .setIdConfig(
-    IdConfig(
-      isAaidEnabled = false,
-      isVaidEnabled = false,
-      isGoogleEnabled = false // 可选: 使用GoogleAdsId作为备选，默认关闭
+fun queryIdentifier(): Disposable {
+  val consumer = object : Consumer {
+    override fun onSuccess(result: IdentifierResult) {}
+    override fun onError(msg: String, throwable: Throwable?) {}
+  }
+
+  return IdentifierManager.build()
+    .enableAsyncCallback(false) // 在主线程执行结果回调（默认）
+    .enableExperimental(false)
+    .enableVerifyLimitAdTracking(false)
+    .setIdConfig(
+      IdConfig(
+        isAaidEnabled = false,
+        isVaidEnabled = false,
+        isGoogleAdsIdEnabled = false // 设为 true 时也会查询 Google 广告 ID
+      )
     )
-  )
-  .setMemoryConfig(MemoryConfig(false))
-  .setPrivacyAcceptedListener { true } // 可选: 是否已接受隐私协议，默认值为true
-  .subscribe(consumer)
+    .setMemoryConfig(MemoryConfig(false)) // 关闭内存结果缓存（默认）
+    .subscribe(consumer)
+}
 ```
 
 返回结果示例

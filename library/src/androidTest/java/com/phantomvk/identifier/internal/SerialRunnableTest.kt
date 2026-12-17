@@ -1,5 +1,6 @@
 package com.phantomvk.identifier.internal
 
+import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.phantomvk.identifier.functions.Consumer
@@ -17,7 +18,7 @@ class SerialRunnableTest {
   private val tasks = ArrayList<Runnable>()
   private val result = IdentifierResult("test-oaid")
 
-  private class Callback : Consumer {
+  private class Callback(private val onCall: () -> Unit = {}) : Consumer {
     var result: IdentifierResult? = null
     var error: String? = null
     var calls = 0
@@ -25,11 +26,13 @@ class SerialRunnableTest {
     override fun onSuccess(result: IdentifierResult) {
       this.result = result
       calls++
+      onCall()
     }
 
     override fun onError(msg: String, throwable: Throwable?) {
       error = msg
       calls++
+      onCall()
     }
   }
 
@@ -47,6 +50,12 @@ class SerialRunnableTest {
       requests.add(it)
       it.run()
     }
+  }
+
+  private fun finishAndRunCallbacks(finish: () -> Unit) {
+    val queuedCount = tasks.size
+    finish()
+    tasks.drop(queuedCount).forEach { it.run() }
   }
 
   @After
@@ -67,7 +76,7 @@ class SerialRunnableTest {
     assertTrue(owner.isDisposed())
     assertFalse(ownerConfig.isDisposed.get())
     assertEquals(1, tasks.size)
-    owner.onSuccess(result)
+    finishAndRunCallbacks { owner.onSuccess(result) }
     assertEquals(0, ownerCallback.calls)
     assertEquals(result, followerCallback.result)
     assertEquals(1, followerCallback.calls)
@@ -85,7 +94,7 @@ class SerialRunnableTest {
 
     follower.dispose()
     assertFalse(ownerConfig.isDisposed.get())
-    owner.onError("query failed", null)
+    finishAndRunCallbacks { owner.onError("query failed", null) }
 
     assertEquals("query failed", ownerCallback.error)
     assertEquals(1, ownerCallback.calls)
@@ -106,7 +115,7 @@ class SerialRunnableTest {
     val nextCallback = Callback()
     val next = start(config(nextCallback))
     assertEquals(2, tasks.size)
-    next.onSuccess(result)
+    finishAndRunCallbacks { next.onSuccess(result) }
     assertEquals(result, nextCallback.result)
   }
 
@@ -118,7 +127,80 @@ class SerialRunnableTest {
 
     val next = start(config(Callback()))
     assertEquals(2, tasks.size)
-    next.onSuccess(result)
+    finishAndRunCallbacks { next.onSuccess(result) }
+  }
+
+  @Test
+  fun mergedSuccessContinuesAfterSubscriberThrows() {
+    assertMergedCallbacksContinue { owner, callback ->
+      finishAndRunCallbacks { owner.onSuccess(result) }
+      assertEquals(result, callback.result)
+      assertNull(callback.error)
+    }
+  }
+
+  @Test
+  fun mergedErrorContinuesAfterSubscriberThrows() {
+    val error = "query failed"
+    assertMergedCallbacksContinue { owner, callback ->
+      finishAndRunCallbacks { owner.onError(error, null) }
+      assertEquals(error, callback.error)
+      assertNull(callback.result)
+    }
+  }
+
+  private fun assertMergedCallbacksContinue(complete: (SerialRunnable, Callback) -> Unit) {
+    var calls = 0
+    val onCall: () -> Unit = {
+      calls++
+      if (calls == 1) {
+        throw IllegalStateException("subscriber failed")
+      }
+    }
+
+    val ownerCallback = Callback(onCall)
+    val owner = start(config(ownerCallback))
+    val followerCallback = Callback(onCall)
+    val follower = start(config(followerCallback))
+
+    assertEquals(1, tasks.size)
+    complete(owner, followerCallback)
+
+    assertEquals(1, ownerCallback.calls)
+    assertEquals(1, followerCallback.calls)
+    assertTrue(owner.isDisposed())
+    assertTrue(follower.isDisposed())
+  }
+
+  @Test
+  fun asyncSuccessFromBackgroundUsesConfiguredExecutor() {
+    assertNotSame(Looper.getMainLooper(), Looper.myLooper())
+    val callback = Callback()
+    val request = start(config(callback).apply { isMergeRequests = false })
+
+    request.onSuccess(result)
+
+    assertEquals(0, callback.calls)
+    assertEquals(2, tasks.size)
+    tasks.last().run()
+    assertEquals(1, callback.calls)
+    assertEquals(result, callback.result)
+  }
+
+  @Test
+  fun asyncErrorFromBackgroundUsesConfiguredExecutor() {
+    assertNotSame(Looper.getMainLooper(), Looper.myLooper())
+    val callback = Callback()
+    val request = start(config(callback).apply { isMergeRequests = false })
+    val error = "query failed"
+
+    request.onError(error, null)
+
+    assertEquals(0, callback.calls)
+    assertEquals(2, tasks.size)
+    tasks.last().run()
+    assertEquals(1, callback.calls)
+    assertEquals(error, callback.error)
   }
 
   @Test
@@ -129,12 +211,14 @@ class SerialRunnableTest {
     val nextConfig = config(nextCallback)
     val next = start(nextConfig)
 
-    oldOwner.onSuccess(result)
-    oldOwner.onError("late failure", null)
+    finishAndRunCallbacks {
+      oldOwner.onSuccess(result)
+      oldOwner.onError("late failure", null)
+    }
     assertEquals(0, nextCallback.calls)
     assertFalse(nextConfig.isDisposed.get())
 
-    next.onSuccess(result)
+    finishAndRunCallbacks { next.onSuccess(result) }
     assertEquals(result, nextCallback.result)
     assertEquals(1, nextCallback.calls)
   }

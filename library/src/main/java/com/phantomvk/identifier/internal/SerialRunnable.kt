@@ -126,7 +126,7 @@ internal class SerialRunnable(
       }
 
       override fun onError(msg: String, throwable: Throwable?) {
-        execute(providers, index + 1)
+        config.executor.execute { execute(providers, index + 1) }
       }
     })
 
@@ -177,11 +177,7 @@ internal class SerialRunnable(
 
   override fun onError(msg: String, throwable: Throwable?) {
     if (config.isMergeRequests) {
-      val subscribers = removeRunnableSet(config.getCacheKey(), this)
-      cancelQuery()
-      subscribers?.forEach { r ->
-        r.invokeCallback { it.onError(msg, throwable) }
-      }
+      completeMergedRequest { it.onError(msg, throwable) }
       return
     }
 
@@ -190,15 +186,21 @@ internal class SerialRunnable(
 
   override fun onSuccess(result: IdentifierResult) {
     if (config.isMergeRequests) {
-      val subscribers = removeRunnableSet(config.getCacheKey(), this)
-      cancelQuery()
-      subscribers?.forEach { r ->
-        r.invokeCallback { it.onSuccess(result) }
-      }
+      completeMergedRequest { it.onSuccess(result) }
       return
     }
 
     invokeCallback { it.onSuccess(result) }
+  }
+
+  private fun completeMergedRequest(callback: (Consumer) -> Unit) {
+    val subscribers = removeRunnableSet(config.getCacheKey(), this)
+    cancelQuery()
+    subscribers?.forEach { subscriber ->
+      subscriber.invokeCallback { consumer ->
+        try { callback(consumer) } catch (_: Throwable) { }
+      }
+    }
   }
 
   override fun dispose() {
@@ -230,9 +232,9 @@ internal class SerialRunnable(
       val consumer = config.consumer
       config.consumer = null
       if (callback != null && consumer != null) {
-        if (config.isAsyncCallback && Looper.getMainLooper() == Looper.myLooper()) {
+        if (config.isAsyncCallback) {
           config.executor.execute { callback.invoke(consumer) }
-        } else if (!config.isAsyncCallback && Looper.getMainLooper() != Looper.myLooper()) {
+        } else if (Looper.getMainLooper() != Looper.myLooper()) {
           CacheCenter.mainHandler.post { callback.invoke(consumer) }
         } else {
           callback.invoke(consumer)
@@ -356,11 +358,6 @@ internal class SerialRunnable(
   }
 
   private fun addExperimentalProviders(providers: ArrayList<AbstractProvider>) {
-    if (isBrand("360", "360")) {
-      providers.add(QikuServiceProvider(config))
-      return
-    }
-
     if (isSysPropertyContainsKey("ro.build.freeme.label")) {
       providers.add(FreemeProvider(config))
       return

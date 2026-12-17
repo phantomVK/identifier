@@ -47,46 +47,55 @@ dependencies {
 Usage
 -------
 
-Add following code to app's Application.class to init IdentifierManager. Those code takes no time to execute, keep it run on the main thread is fine.
+Call `initIdentifier()` from your app's `Application.onCreate()`. Pass a function that reads your app's current privacy consent state.
 
 ```kotlin
-class Application : android.app.Application() {
-  override fun onCreate() {
-    super.onCreate()
+import android.content.Context
+import com.phantomvk.identifier.IdentifierManager
+import java.util.concurrent.Executors
 
-    IdentifierManager.Builder(applicationContext)
-      .setDebug(false)
-      .setExecutor { Thread(it).start() } // optional: setup custom ThreadPoolExecutor
-      .setLogger(LoggerImpl())
-      .setMergeRequests(false) // optional: merge multiple requests into one, default is false
-      .build()
-  }
+fun initIdentifier(context: Context, isPrivacyAccepted: () -> Boolean) {
+  IdentifierManager.Builder(context)
+    .setDebug(false)
+    .setExecutor(Executors.newSingleThreadExecutor()) // Optional: supply an ExecutorService
+    .setMergeRequests(false) // Optional: merge requests (default: false)
+    .setPrivacyAcceptedListener { isPrivacyAccepted() }
+    .build()
 }
 ```
 
-How to query the latest oaid:
+To use the library's default executor, omit `setExecutor()`. To supply your own logger, call `setLogger()` on the builder.
+
+How to query the OAID:
 
 ```kotlin
-val consumer = object : Consumer {
-  override fun onSuccess(result: IdentifierResult) {}
-  override fun onError(msg: String, throwable: Throwable?) {}
-}
+import com.phantomvk.identifier.IdentifierManager
+import com.phantomvk.identifier.disposable.Disposable
+import com.phantomvk.identifier.functions.Consumer
+import com.phantomvk.identifier.model.IdConfig
+import com.phantomvk.identifier.model.IdentifierResult
+import com.phantomvk.identifier.model.MemoryConfig
 
-IdentifierManager.build()
-  .enableAsyncCallback(false) // optional: invoke result callback in worker thread, default is false
-  .enableExperimental(false)
-  .enableMemCache(false)
-  .enableVerifyLimitAdTracking(false)
-  .setIdConfig(
-    IdConfig(
-      isAaidEnabled = false,
-      isVaidEnabled = false,
-      isGoogleEnabled = false // optional: use GoogleAdsId as backup, default is false
+fun queryIdentifier(): Disposable {
+  val consumer = object : Consumer {
+    override fun onSuccess(result: IdentifierResult) {}
+    override fun onError(msg: String, throwable: Throwable?) {}
+  }
+
+  return IdentifierManager.build()
+    .enableAsyncCallback(false) // Deliver callbacks on the main thread (default)
+    .enableExperimental(false)
+    .enableVerifyLimitAdTracking(false)
+    .setIdConfig(
+      IdConfig(
+        isAaidEnabled = false,
+        isVaidEnabled = false,
+        isGoogleAdsIdEnabled = false // Set to true to also query the Google advertising ID
+      )
     )
-  )
-  .setMemoryConfig(MemoryConfig(false))
-  .setPrivacyAcceptedListener { true } // optional: if privacy is accepted, default is true
-  .subscribe(consumer)
+    .setMemoryConfig(MemoryConfig(false)) // Disable the in-memory result cache (default)
+    .subscribe(consumer)
+}
 ```
 
 Example of results

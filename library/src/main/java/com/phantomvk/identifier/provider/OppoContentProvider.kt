@@ -15,16 +15,8 @@ internal class OppoContentProvider(config: ProviderConfig) : OppoBaseProvider(co
       return
     }
 
-    val uri = Uri.parse("content://com.oplus.omes.ids_provider")
-    val client = config.context.contentResolver.acquireContentProviderClient(uri)
-    if (client == null) {
-      getConsumer().onError(CONTENT_PROVIDER_CLIENT_IS_NULL)
-      return
-    }
-
     val sign = getSignatureHash()
     if (sign is Failed) {
-      releaseContentProviderClient(client)
       getConsumer().onError(sign.msg)
       return
     }
@@ -32,6 +24,13 @@ internal class OppoContentProvider(config: ProviderConfig) : OppoBaseProvider(co
     val extras = Bundle(2)
     extras.putString("packageName", config.context.packageName)
     extras.putString("signature", sign.id)
+
+    val uri = Uri.parse("content://com.oplus.omes.ids_provider")
+    val client = config.context.contentResolver.acquireContentProviderClient(uri)
+    if (client == null) {
+      getConsumer().onError(CONTENT_PROVIDER_CLIENT_IS_NULL)
+      return
+    }
 
     try {
       when (val r = getId(client, OAID, extras)) {
