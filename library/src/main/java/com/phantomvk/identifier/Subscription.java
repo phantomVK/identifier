@@ -16,6 +16,9 @@ public class Subscription {
         conf = config.clone();
     }
 
+    /**
+     * When enabled, submits result callbacks to the configured executor; otherwise delivers them on the main thread.
+     */
     @NonNull
     public Subscription enableAsyncCallback(boolean enable) {
         conf.setAsyncCallback(enable);

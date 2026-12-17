@@ -1,5 +1,6 @@
 package com.phantomvk.identifier.internal
 
+import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.phantomvk.identifier.functions.Consumer
@@ -51,6 +52,12 @@ class SerialRunnableTest {
     }
   }
 
+  private fun finishAndRunCallbacks(finish: () -> Unit) {
+    val queuedCount = tasks.size
+    finish()
+    tasks.drop(queuedCount).forEach { it.run() }
+  }
+
   @After
   fun cleanUp() {
     requests.forEach { it.dispose() }
@@ -69,7 +76,7 @@ class SerialRunnableTest {
     assertTrue(owner.isDisposed())
     assertFalse(ownerConfig.isDisposed.get())
     assertEquals(1, tasks.size)
-    owner.onSuccess(result)
+    finishAndRunCallbacks { owner.onSuccess(result) }
     assertEquals(0, ownerCallback.calls)
     assertEquals(result, followerCallback.result)
     assertEquals(1, followerCallback.calls)
@@ -87,7 +94,7 @@ class SerialRunnableTest {
 
     follower.dispose()
     assertFalse(ownerConfig.isDisposed.get())
-    owner.onError("query failed", null)
+    finishAndRunCallbacks { owner.onError("query failed", null) }
 
     assertEquals("query failed", ownerCallback.error)
     assertEquals(1, ownerCallback.calls)
@@ -108,7 +115,7 @@ class SerialRunnableTest {
     val nextCallback = Callback()
     val next = start(config(nextCallback))
     assertEquals(2, tasks.size)
-    next.onSuccess(result)
+    finishAndRunCallbacks { next.onSuccess(result) }
     assertEquals(result, nextCallback.result)
   }
 
@@ -120,13 +127,13 @@ class SerialRunnableTest {
 
     val next = start(config(Callback()))
     assertEquals(2, tasks.size)
-    next.onSuccess(result)
+    finishAndRunCallbacks { next.onSuccess(result) }
   }
 
   @Test
   fun mergedSuccessContinuesAfterSubscriberThrows() {
     assertMergedCallbacksContinue { owner, callback ->
-      owner.onSuccess(result)
+      finishAndRunCallbacks { owner.onSuccess(result) }
       assertEquals(result, callback.result)
       assertNull(callback.error)
     }
@@ -136,7 +143,7 @@ class SerialRunnableTest {
   fun mergedErrorContinuesAfterSubscriberThrows() {
     val error = "query failed"
     assertMergedCallbacksContinue { owner, callback ->
-      owner.onError(error, null)
+      finishAndRunCallbacks { owner.onError(error, null) }
       assertEquals(error, callback.error)
       assertNull(callback.result)
     }
@@ -166,6 +173,37 @@ class SerialRunnableTest {
   }
 
   @Test
+  fun asyncSuccessFromBackgroundUsesConfiguredExecutor() {
+    assertNotSame(Looper.getMainLooper(), Looper.myLooper())
+    val callback = Callback()
+    val request = start(config(callback).apply { isMergeRequests = false })
+
+    request.onSuccess(result)
+
+    assertEquals(0, callback.calls)
+    assertEquals(2, tasks.size)
+    tasks.last().run()
+    assertEquals(1, callback.calls)
+    assertEquals(result, callback.result)
+  }
+
+  @Test
+  fun asyncErrorFromBackgroundUsesConfiguredExecutor() {
+    assertNotSame(Looper.getMainLooper(), Looper.myLooper())
+    val callback = Callback()
+    val request = start(config(callback).apply { isMergeRequests = false })
+    val error = "query failed"
+
+    request.onError(error, null)
+
+    assertEquals(0, callback.calls)
+    assertEquals(2, tasks.size)
+    tasks.last().run()
+    assertEquals(1, callback.calls)
+    assertEquals(error, callback.error)
+  }
+
+  @Test
   fun lateResultsCannotCompleteReplacementQuery() {
     val oldOwner = start(config(Callback()))
     oldOwner.dispose()
@@ -173,12 +211,14 @@ class SerialRunnableTest {
     val nextConfig = config(nextCallback)
     val next = start(nextConfig)
 
-    oldOwner.onSuccess(result)
-    oldOwner.onError("late failure", null)
+    finishAndRunCallbacks {
+      oldOwner.onSuccess(result)
+      oldOwner.onError("late failure", null)
+    }
     assertEquals(0, nextCallback.calls)
     assertFalse(nextConfig.isDisposed.get())
 
-    next.onSuccess(result)
+    finishAndRunCallbacks { next.onSuccess(result) }
     assertEquals(result, nextCallback.result)
     assertEquals(1, nextCallback.calls)
   }

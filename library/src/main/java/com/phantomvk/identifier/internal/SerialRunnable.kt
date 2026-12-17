@@ -232,9 +232,9 @@ internal class SerialRunnable(
       val consumer = config.consumer
       config.consumer = null
       if (callback != null && consumer != null) {
-        if (config.isAsyncCallback && Looper.getMainLooper() == Looper.myLooper()) {
+        if (config.isAsyncCallback) {
           config.executor.execute { callback.invoke(consumer) }
-        } else if (!config.isAsyncCallback && Looper.getMainLooper() != Looper.myLooper()) {
+        } else if (Looper.getMainLooper() != Looper.myLooper()) {
           CacheCenter.mainHandler.post { callback.invoke(consumer) }
         } else {
           callback.invoke(consumer)
