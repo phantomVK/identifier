@@ -46,7 +46,7 @@ internal class VivoProvider(config: ProviderConfig) : AbstractProvider(config) {
     }
 
     try {
-      if (c.moveToFirst() == false) {
+      if (!c.moveToFirst()) {
         return Failed(FAILED_TO_MOVE_CURSOR)
       }
 
