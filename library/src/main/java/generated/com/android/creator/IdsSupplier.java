@@ -5,7 +5,7 @@ package generated.com.android.creator;
 public interface IdsSupplier extends android.os.IInterface
 {
   /** Local-side IPC implementation stub class. */
-  public static abstract class Stub extends android.os.Binder implements generated.com.android.creator.IdsSupplier
+  abstract class Stub extends android.os.Binder implements generated.com.android.creator.IdsSupplier
   {
     /** Construct the stub at attach it to the interface. */
     public Stub()
@@ -22,7 +22,7 @@ public interface IdsSupplier extends android.os.IInterface
         return null;
       }
       android.os.IInterface iin = obj.queryLocalInterface(DESCRIPTOR);
-      if (((iin!=null)&&(iin instanceof generated.com.android.creator.IdsSupplier))) {
+      if (iin instanceof IdsSupplier) {
         return ((generated.com.android.creator.IdsSupplier)iin);
       }
       return new generated.com.android.creator.IdsSupplier.Stub.Proxy(obj);
@@ -44,9 +44,6 @@ public interface IdsSupplier extends android.os.IInterface
           reply.writeString(descriptor);
           return true;
         }
-      }
-      switch (code)
-      {
         case TRANSACTION_isSupported:
         {
           boolean _result = this.isSupported();
@@ -95,7 +92,7 @@ public interface IdsSupplier extends android.os.IInterface
     }
     private static class Proxy implements generated.com.android.creator.IdsSupplier
     {
-      private android.os.IBinder mRemote;
+      private final android.os.IBinder mRemote;
       Proxy(android.os.IBinder remote)
       {
         mRemote = remote;
@@ -192,16 +189,16 @@ public interface IdsSupplier extends android.os.IInterface
         return _result;
       }
     }
-    static final int TRANSACTION_isSupported = (android.os.IBinder.FIRST_CALL_TRANSACTION + 0);
+    static final int TRANSACTION_isSupported = (android.os.IBinder.FIRST_CALL_TRANSACTION);
     static final int TRANSACTION_getUDID = (android.os.IBinder.FIRST_CALL_TRANSACTION + 1);
     static final int TRANSACTION_getOAID = (android.os.IBinder.FIRST_CALL_TRANSACTION + 2);
     static final int TRANSACTION_getVAID = (android.os.IBinder.FIRST_CALL_TRANSACTION + 3);
     static final int TRANSACTION_getAAID = (android.os.IBinder.FIRST_CALL_TRANSACTION + 4);
   }
-  public static final java.lang.String DESCRIPTOR = "com.android.creator.IdsSupplier";
-  public boolean isSupported() throws android.os.RemoteException;
-  public java.lang.String getUDID(java.lang.String str) throws android.os.RemoteException;
-  public java.lang.String getOAID() throws android.os.RemoteException;
-  public java.lang.String getVAID() throws android.os.RemoteException;
-  public java.lang.String getAAID(java.lang.String str) throws android.os.RemoteException;
+  java.lang.String DESCRIPTOR = "com.android.creator.IdsSupplier";
+  boolean isSupported() throws android.os.RemoteException;
+  java.lang.String getUDID(java.lang.String str) throws android.os.RemoteException;
+  java.lang.String getOAID() throws android.os.RemoteException;
+  java.lang.String getVAID() throws android.os.RemoteException;
+  java.lang.String getAAID(java.lang.String str) throws android.os.RemoteException;
 }
