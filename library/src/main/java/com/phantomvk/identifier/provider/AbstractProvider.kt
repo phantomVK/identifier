@@ -129,8 +129,6 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
   }
 
   protected fun unbindServiceQuietly(conn: ServiceConnection) {
-    config.removeServiceConn(conn)
-
     try {
       config.context.unbindService(conn)
     } catch (_: Throwable) {
@@ -142,7 +140,15 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
     conn: ServiceConnection,
     result: BinderResult
   ) {
+    if (!config.removeServiceConn(conn)) {
+      return
+    }
+
     unbindServiceQuietly(conn)
+
+    if (config.isDisposed.get()) {
+      return
+    }
 
     when (result) {
       is Success -> getConsumer().onSuccess(IdentifierResult(result.id, result.aaid, result.vaid))
@@ -153,12 +159,11 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
   protected fun bindService(intent: Intent, callback: ConnectionCallback? = null) {
     val conn = object : ServiceConnection {
       override fun onServiceConnected(name: ComponentName, service: IBinder) {
-        if (config.isDisposed.get()) {
-          unbindServiceQuietly(this)
-          return
-        }
-
         config.executor.execute {
+          if (!config.isServiceConnActive(this)) {
+            return@execute
+          }
+
           val result = try {
             if (callback != null) {
               callback.invoke(service, this)
@@ -186,7 +191,9 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
       }
     }
 
-    config.addServiceConn(conn)
+    if (!config.addServiceConn(conn)) {
+      return
+    }
 
     val bound = try {
       config.context.bindService(intent, conn, Context.BIND_AUTO_CREATE)
@@ -197,6 +204,13 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
 
     if (!bound) {
       completeServiceQuery(conn, Failed("Bind service return false."))
+      return
+    }
+
+    config.markServiceBound(conn)
+
+    if (config.isDisposed.get() && config.removeServiceConn(conn)) {
+      unbindServiceQuietly(conn)
     }
   }
 

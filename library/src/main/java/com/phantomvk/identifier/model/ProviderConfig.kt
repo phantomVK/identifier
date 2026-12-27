@@ -26,8 +26,10 @@ internal class ProviderConfig(val context: Context) {
 
   // Runtime configs.
   val isDisposed = AtomicBoolean()
-  private val serviceConnList = ArrayList<ServiceConnection>()
   var consumer: Consumer? = null
+  private val connections = HashMap<ServiceConnection, BindingState>()
+
+  private enum class BindingState { BINDING, BOUND }
 
   fun clone(): ProviderConfig {
     val config = ProviderConfig(context)
@@ -56,23 +58,45 @@ internal class ProviderConfig(val context: Context) {
     return flag.toString()
   }
 
-  internal fun addServiceConn(conn: ServiceConnection) {
-    synchronized(serviceConnList) {
-      serviceConnList.add(conn)
+  internal fun addServiceConn(conn: ServiceConnection): Boolean = synchronized(connections) {
+    if (isDisposed.get()) {
+      return false
+    }
+
+    connections[conn] = BindingState.BINDING
+    return true
+  }
+
+  internal fun markServiceBound(conn: ServiceConnection) = synchronized(connections) {
+    if (connections.containsKey(conn)) {
+      connections[conn] = BindingState.BOUND
     }
   }
 
-  internal fun removeServiceConn(conn: ServiceConnection) {
-    synchronized(serviceConnList) {
-      serviceConnList.remove(conn)
-    }
+  internal fun isServiceConnActive(conn: ServiceConnection): Boolean = synchronized(connections) {
+    !isDisposed.get() && connections.containsKey(conn)
   }
 
-  internal fun clearServiceConn(): List<ServiceConnection> {
-    synchronized(serviceConnList) {
-      val list = serviceConnList.toList()
-      serviceConnList.clear()
-      return list
+  internal fun removeServiceConn(conn: ServiceConnection): Boolean = synchronized(connections) {
+    connections.remove(conn) != null
+  }
+
+  // A pending bind must be released by the binding thread after bindService returns.
+  internal fun clearServiceConn(): List<ServiceConnection> = synchronized(connections) {
+    if (connections.isEmpty()) {
+      return emptyList()
     }
+
+    val bound = ArrayList<ServiceConnection>(connections.size)
+    val entries = connections.entries.iterator()
+    while (entries.hasNext()) {
+      val entry = entries.next()
+      if (entry.value == BindingState.BOUND) {
+        bound.add(entry.key)
+        entries.remove()
+      }
+    }
+
+    return bound
   }
 }
