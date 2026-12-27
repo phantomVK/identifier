@@ -81,6 +81,18 @@ internal abstract class AbstractProvider(protected val config: ProviderConfig) {
     }
   }
 
+  protected inline fun optionalId(enabled: Boolean, query: () -> BinderResult): String? {
+    if (!enabled) {
+      return null
+    }
+
+    return try {
+      query().id
+    } catch (_: Throwable) {
+      null
+    }
+  }
+
   protected fun getId(remote: IBinder, code: Int): BinderResult {
     var data: Parcel? = null
     var reply: Parcel? = null

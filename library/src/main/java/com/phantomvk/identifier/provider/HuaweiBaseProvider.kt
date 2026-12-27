@@ -54,7 +54,11 @@ internal abstract class HuaweiBaseProvider(config: ProviderConfig) : AbstractPro
       }
     }
 
-    latch.await(config.countDownLatchAwaitMilliSec, TimeUnit.MILLISECONDS)
+    try {
+      latch.await(config.countDownLatchAwaitMilliSec, TimeUnit.MILLISECONDS)
+    } catch (_: InterruptedException) {
+      Thread.currentThread().interrupt()
+    }
 
     return Pair(
       if (needAaid) aaidResult.id else null,

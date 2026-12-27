@@ -15,7 +15,7 @@ internal class MeizuProvider(config: ProviderConfig) : AbstractProvider(config) 
     when (val r = getId("oaid")) {
       is Failed -> getConsumer().onError(r.msg, r.throwable)
       is Success -> {
-        val aaid = if (config.idConfig.isAaidEnabled) getId("aaid").id else null
+        val aaid = optionalId(config.idConfig.isAaidEnabled) { getId("aaid") }
         getConsumer().onSuccess(IdentifierResult(r.id, aaid))
       }
     }
