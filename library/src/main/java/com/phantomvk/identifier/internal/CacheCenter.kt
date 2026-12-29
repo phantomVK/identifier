@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 internal object CacheCenter {
 
-  val mainHandler = Handler(Looper.getMainLooper())
+  val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
   private val map = ConcurrentHashMap<String, IdentifierResult>()
 
@@ -30,6 +30,15 @@ internal object CacheCenter {
     if (config.memoryConfig.isEnabled) {
       val cacheKey = config.getCacheKey()
       map.put(cacheKey, result)
+    }
+  }
+
+  internal fun putMerged(cacheKey: String, owner: SerialRunnable, result: IdentifierResult) {
+    synchronized(runnableMap) {
+      val group = runnableMap[cacheKey] ?: return
+      if (group.owner === owner && group.subscribers.any { !it.isDisposed }) {
+        map[cacheKey] = result
+      }
     }
   }
 
