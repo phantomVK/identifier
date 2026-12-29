@@ -23,8 +23,8 @@ internal class OppoManagerProvider(config: ProviderConfig) : OppoBaseProvider(co
       when (val r = checkId(o.getStdid(p, u, OAID))) {
         is Failed -> getConsumer().onError(r.msg, r.throwable)
         is Success -> {
-          val aaid = if (config.idConfig.isAaidEnabled) checkId(o.getStdid(p, u, AAID)).id else null
-          val vaid = if (config.idConfig.isVaidEnabled) checkId(o.getStdid(p, u, VAID)).id else null
+          val aaid = optionalId(config.idConfig.isAaidEnabled) { checkId(o.getStdid(p, u, AAID)) }
+          val vaid = optionalId(config.idConfig.isVaidEnabled) { checkId(o.getStdid(p, u, VAID)) }
           getConsumer().onSuccess(IdentifierResult(r.id, aaid, vaid))
         }
       }

@@ -30,8 +30,8 @@ internal class VivoProvider(config: ProviderConfig) : AbstractProvider(config) {
     when (val r = getId("OAID")) {
       is Failed -> return getConsumer().onError(r.msg, r.throwable)
       is Success -> {
-        val aaid = if (config.idConfig.isAaidEnabled) getId("AAID").id else null
-        val vaid = if (config.idConfig.isVaidEnabled) getId("VAID").id else null
+        val aaid = optionalId(config.idConfig.isAaidEnabled) { getId("AAID") }
+        val vaid = optionalId(config.idConfig.isVaidEnabled) { getId("VAID") }
         getConsumer().onSuccess(IdentifierResult(r.id, aaid, vaid))
       }
     }

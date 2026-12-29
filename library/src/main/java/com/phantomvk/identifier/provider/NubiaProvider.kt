@@ -30,8 +30,8 @@ internal class NubiaProvider(config: ProviderConfig) : AbstractProvider(config) 
       when (val r = getId(client, "getOAID")) {
         is Failed -> getConsumer().onError(r.msg, r.throwable)
         is Success -> {
-          val aaid = if (config.idConfig.isAaidEnabled) getId(client, "getAAID").id else null
-          val vaid = if (config.idConfig.isVaidEnabled) getId(client, "getVAID").id else null
+          val aaid = optionalId(config.idConfig.isAaidEnabled) { getId(client, "getAAID") }
+          val vaid = optionalId(config.idConfig.isVaidEnabled) { getId(client, "getVAID") }
           getConsumer().onSuccess(IdentifierResult(r.id, aaid, vaid))
         }
       }

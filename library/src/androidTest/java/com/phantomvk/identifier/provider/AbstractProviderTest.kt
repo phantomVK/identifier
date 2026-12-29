@@ -10,6 +10,7 @@ import android.os.IBinder
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.phantomvk.identifier.functions.Consumer
+import com.phantomvk.identifier.internal.SerialRunnable
 import com.phantomvk.identifier.model.IdentifierResult
 import com.phantomvk.identifier.model.ProviderConfig
 import org.junit.Assert.assertEquals
@@ -21,10 +22,16 @@ import java.util.concurrent.Executor
 class AbstractProviderTest {
   private val provider = TestProvider(ProviderConfig(InstrumentationRegistry.getInstrumentation().targetContext))
 
-  private class TestProvider(config: ProviderConfig) : AbstractProvider(config) {
+  private class TestProvider(
+    config: ProviderConfig,
+    private val beforeResult: () -> Unit = {}
+  ) : AbstractProvider(config) {
     override fun run() = bindService(Intent("test.bind"))
 
-    override fun call(binder: IBinder): BinderResult = Success("test-oaid", null, null)
+    override fun call(binder: IBinder): BinderResult {
+      beforeResult()
+      return Success("test-oaid", null, null)
+    }
 
     fun validatedId(id: String?): String? = checkId(id).id
 
@@ -33,11 +40,13 @@ class AbstractProviderTest {
 
   private class BindingContext(base: Context) : ContextWrapper(base) {
     lateinit var connection: ServiceConnection
+    var onBind: () -> Unit = {}
     val name = ComponentName(base.packageName, "TestService")
     val events = mutableListOf<String>()
 
     override fun bindService(service: Intent, conn: ServiceConnection, flags: Int): Boolean {
       connection = conn
+      onBind()
       return true
     }
 
@@ -81,10 +90,76 @@ class AbstractProviderTest {
     assertEquals(listOf("unbind", "error:Service is disconnected."), context.events)
   }
 
-  private fun bindTestProvider(): BindingContext {
+  @Test
+  fun disconnectDuringCallIgnoresLateSuccess() {
+    val context = bindTestProvider { it.connection.onServiceDisconnected(it.name) }
+    context.connection.onServiceConnected(context.name, Binder())
+
+    assertEquals(listOf("unbind", "error:Service is disconnected."), context.events)
+  }
+
+  @Test
+  fun disconnectDuringCallIgnoresLateFailure() {
+    val context = bindTestProvider {
+      it.connection.onServiceDisconnected(it.name)
+      throw IllegalStateException("IPC failed")
+    }
+    context.connection.onServiceConnected(context.name, Binder())
+
+    assertEquals(listOf("unbind", "error:Service is disconnected."), context.events)
+  }
+
+  @Test
+  fun successIgnoresLateDisconnect() {
+    val context = bindTestProvider()
+    context.connection.onServiceConnected(context.name, Binder())
+    context.connection.onServiceDisconnected(context.name)
+
+    assertEquals(listOf("unbind", "success:test-oaid"), context.events)
+  }
+
+  @Test
+  fun disconnectBeforeQueuedCallSkipsIpc() {
+    val tasks = ArrayList<Runnable>()
+    val context = bindTestProvider(Executor { tasks.add(it) }) { it.events.add("ipc") }
+    context.connection.onServiceConnected(context.name, Binder())
+    context.connection.onServiceDisconnected(context.name)
+    tasks.single().run()
+
+    assertEquals(listOf("unbind", "error:Service is disconnected."), context.events)
+  }
+
+  @Test
+  fun disposeDuringBindUnbindsOnceAfterBindReturns() {
+    val context = bindTestProvider(duringBind = { ctx, config ->
+      SerialRunnable(config).dispose()
+      ctx.events.add("bind returning")
+    })
+    context.connection.onServiceConnected(context.name, Binder())
+    context.connection.onServiceDisconnected(context.name)
+
+    assertEquals(listOf("bind returning", "unbind"), context.events)
+  }
+
+  @Test
+  fun callbackBeforeBindReturnsDoesNotRegisterConnectionAgain() {
+    val context = bindTestProvider(duringBind = { ctx, _ ->
+      ctx.connection.onServiceConnected(ctx.name, Binder())
+    })
+    context.connection.onServiceDisconnected(context.name)
+
+    assertEquals(listOf("unbind", "success:test-oaid"), context.events)
+  }
+
+  private fun bindTestProvider(
+    dispatcher: Executor = Executor { it.run() },
+    duringBind: (BindingContext, ProviderConfig) -> Unit = { _, _ -> },
+    beforeResult: (BindingContext) -> Unit = {}
+  ): BindingContext {
     val context = BindingContext(InstrumentationRegistry.getInstrumentation().targetContext)
-    val config = ProviderConfig(context).apply { executor = Executor { it.run() } }
-    val provider = TestProvider(config)
+    val config = ProviderConfig(context).apply { executor = dispatcher }
+    context.onBind = { duringBind(context, config) }
+    val provider = TestProvider(config) { beforeResult(context) }
     provider.setConsumer(object : Consumer {
       override fun onSuccess(result: IdentifierResult) {
         context.events.add("success:${result.oaid}")

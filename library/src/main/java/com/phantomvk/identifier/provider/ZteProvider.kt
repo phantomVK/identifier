@@ -23,8 +23,8 @@ internal class ZteProvider(config: ProviderConfig) : AbstractProvider(config) {
     when (val r = checkId(manager.getOAID(config.context))) {
       is Failed -> getConsumer().onError(r.msg, r.throwable)
       is Success -> {
-        val aaid = if (config.idConfig.isAaidEnabled) checkId(manager.getAAID(config.context)).id else null
-        val vaid = if (config.idConfig.isVaidEnabled) checkId(manager.getVAID(config.context)).id else null
+        val aaid = optionalId(config.idConfig.isAaidEnabled) { checkId(manager.getAAID(config.context)) }
+        val vaid = optionalId(config.idConfig.isVaidEnabled) { checkId(manager.getVAID(config.context)) }
         getConsumer().onSuccess(IdentifierResult(r.id, aaid, vaid))
       }
     }

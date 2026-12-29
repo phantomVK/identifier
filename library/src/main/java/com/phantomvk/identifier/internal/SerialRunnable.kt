@@ -121,7 +121,7 @@ internal class SerialRunnable(
           return
         }
 
-        CacheCenter.put(config, result)
+        cacheResult(result)
         getConsumer().onSuccess(result)
       }
 
@@ -150,7 +150,7 @@ internal class SerialRunnable(
           getConsumer().onSuccess(res)
         } else {
           val res = IdentifierResult(r.oaid, r.aaid, r.vaid, result.oaid)
-          CacheCenter.put(config, res)
+          cacheResult(res)
           getConsumer().onSuccess(res)
         }
       }
@@ -164,6 +164,22 @@ internal class SerialRunnable(
       provider.run()
     } catch (t: Throwable) {
       setGoogleAdsIdResult(r, t)
+    }
+  }
+
+  private fun cacheResult(result: IdentifierResult) {
+    if (!config.memoryConfig.isEnabled) {
+      return
+    }
+
+    if (config.isMergeRequests) {
+      CacheCenter.putMerged(config.getCacheKey(), this, result)
+    } else {
+      synchronized(disposed) {
+        if (!disposed.get()) {
+          CacheCenter.put(config, result)
+        }
+      }
     }
   }
 
@@ -222,7 +238,8 @@ internal class SerialRunnable(
       return
     }
 
-    if (disposed.compareAndSet(false, true)) {
+    val completed = synchronized(disposed) { disposed.compareAndSet(false, true) }
+    if (completed) {
       if (config.isMergeRequests) {
         CacheCenter.removeRunnable(config.getCacheKey(), this)?.cancelQuery()
       } else {
