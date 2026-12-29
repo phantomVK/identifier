@@ -12,7 +12,6 @@ internal class ProviderConfig(val context: Context) {
   // Global configs.
   var executor: Executor = Executors.newCachedThreadPool()
   var isDebug = false
-  var isMergeRequests = false
   var onPrivacyAcceptedListener: OnPrivacyAcceptedListener? = null
 
   // Local configs.
@@ -35,7 +34,6 @@ internal class ProviderConfig(val context: Context) {
     // Global configs.
     config.executor = executor
     config.isDebug = isDebug
-    config.isMergeRequests = isMergeRequests
     config.onPrivacyAcceptedListener = onPrivacyAcceptedListener
 
     // Local configs.

@@ -62,7 +62,6 @@ enum class Settings(
   ExternalSdkQuerying("External SDK Querying", "is_external_sdk_querying", true),
   LimitAdTracking("Limit Ad Tracking", "is_limit_ad_tracking", true),
   MemCache("Memory Cache", "is_mem_cache_enable", false),
-  MergeRequests("Merge-Requests (Restart Required)", "is_merge_requests_enable", false),
   Aaid("Enable AAID", "is_aaid_enable", true),
   Vaid("Enable VAID", "is_vaid_enable", true),
   GoogleAdsId("Enable Google Ads ID", "is_google_ads_id_enable", true),

@@ -66,12 +66,6 @@ public final class IdentifierManager {
         }
 
         @NonNull
-        public Builder setMergeRequests(boolean enable) {
-            config.setMergeRequests(enable);
-            return this;
-        }
-
-        @NonNull
         public Builder setPrivacyAcceptedListener(OnPrivacyAcceptedListener listener) {
             config.setOnPrivacyAcceptedListener(listener);
             return this;

@@ -34,7 +34,6 @@ class Application : Application() {
       .setExecutor(Executors.newFixedThreadPool(4) {
         Thread(it, "IdCallback").apply { isDaemon = true }
       })
-      .setMergeRequests(Settings.MergeRequests.getValue())
       .setLogger(logger)
       .setPrivacyAcceptedListener { Settings.PrivacyAccepted.getValue() }
       .build()

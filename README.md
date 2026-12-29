@@ -58,7 +58,6 @@ fun initIdentifier(context: Context, isPrivacyAccepted: () -> Boolean) {
   IdentifierManager.Builder(context)
     .setDebug(false)
     .setExecutor(Executors.newSingleThreadExecutor()) // Optional: supply an ExecutorService
-    .setMergeRequests(false) // Optional: merge requests (default: false)
     .setPrivacyAcceptedListener { isPrivacyAccepted() }
     .build()
 }

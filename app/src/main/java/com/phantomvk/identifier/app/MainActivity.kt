@@ -29,11 +29,10 @@ import com.phantomvk.identifier.model.IdentifierResult
 import com.phantomvk.identifier.model.MemoryConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : AppCompatActivity() {
 
-  private val subscriptions = ArrayList<Disposable>()
+  private var subscription: Disposable? = null
   private lateinit var textView: TextView
   private var lastDeviceStr: CharSequence = ""
   private val userAgent by lazy(LazyThreadSafetyMode.NONE) { WebSettings.getDefaultUserAgent(this) }
@@ -56,32 +55,8 @@ class MainActivity : AppCompatActivity() {
   }
 
   private fun getId() {
-    if (Settings.MergeRequests.getValue()) {
-      val mergeConsumer = object : Consumer {
-        private val successCount = AtomicInteger()
-        private val errorCount = AtomicInteger()
-        override fun onSuccess(result: IdentifierResult) {
-          val deviceStr = deviceInfo()
-            .append("\n- Count: success->${successCount.incrementAndGet()}, error->${errorCount.get()}")
-            .append("\n- oaid: ${result.oaid}")
-          showInfo(deviceStr)
-        }
-
-        override fun onError(msg: String, throwable: Throwable?) {
-          val deviceStr = deviceInfo()
-            .append("\n- Count: success->${successCount.get()}, error->${errorCount.incrementAndGet()}")
-            .append("\n- ErrMsg: $msg")
-          showInfo(deviceStr, throwable)
-        }
-      }
-
-      disposeSubscriptions()
-      getSubscriptionList(100).forEach { subscriptions.add(it.subscribe(mergeConsumer)) }
-      return
-    }
-
-    disposeSubscriptions()
-    getSubscriptionList(1).first().subscribe(object : Consumer {
+    subscription?.dispose()
+    subscription = getSubscription().subscribe(object : Consumer {
       private val isAsync = Settings.AsyncCallback.getValue()
 
       override fun onSuccess(result: IdentifierResult) {
@@ -91,11 +66,10 @@ class MainActivity : AppCompatActivity() {
       override fun onError(msg: String, throwable: Throwable?) {
         assertThread(isAsync) { showInfo("\n- ErrMsg: $msg", throwable) }
       }
-    }).let { subscriptions.add(it) }
+    })
   }
 
-  private fun getSubscriptionList(capacity: Int): List<Subscription> {
-    val list = ArrayList<Subscription>(capacity)
+  private fun getSubscription(): Subscription {
     val asyncCallback = Settings.AsyncCallback.getValue()
     val experimental = Settings.Experimental.getValue()
     val externalSdkQuerying = Settings.ExternalSdkQuerying.getValue()
@@ -107,18 +81,13 @@ class MainActivity : AppCompatActivity() {
       isGoogleAdsIdEnabled = Settings.GoogleAdsId.getValue()
     )
 
-    repeat(capacity) {
-      IdentifierManager.build()
-        .enableAsyncCallback(asyncCallback)
-        .enableExperimental(experimental)
-        .enableExternalSdkQuerying(externalSdkQuerying)
-        .enableVerifyLimitAdTracking(limitAdTracking)
-        .setIdConfig(idConfig)
-        .setMemoryConfig(memoryConfig)
-        .let { list.add(it) }
-    }
-
-    return list
+    return IdentifierManager.build()
+      .enableAsyncCallback(asyncCallback)
+      .enableExperimental(experimental)
+      .enableExternalSdkQuerying(externalSdkQuerying)
+      .enableVerifyLimitAdTracking(limitAdTracking)
+      .setIdConfig(idConfig)
+      .setMemoryConfig(memoryConfig)
   }
 
   private fun updateSuccessInfo(msg: IdentifierResult) {
@@ -176,13 +145,8 @@ class MainActivity : AppCompatActivity() {
       .append("- UserAgent: ${userAgent}\n")
   }
 
-  private fun disposeSubscriptions() {
-    subscriptions.forEach { it.dispose() }
-    subscriptions.clear()
-  }
-
   override fun onDestroy() {
     super.onDestroy()
-    disposeSubscriptions()
+    subscription?.dispose()
   }
 }

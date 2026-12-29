@@ -5,7 +5,6 @@ import android.os.Looper
 import android.os.SystemProperties
 import com.phantomvk.identifier.disposable.Disposable
 import com.phantomvk.identifier.functions.Consumer
-import com.phantomvk.identifier.internal.CacheCenter.removeRunnableSet
 import com.phantomvk.identifier.model.IdentifierResult
 import com.phantomvk.identifier.model.ProviderConfig
 import com.phantomvk.identifier.provider.AbstractProvider
@@ -46,21 +45,17 @@ import com.phantomvk.identifier.provider.ZteProvider
 import com.phantomvk.identifier.provider.ZuiProvider
 import com.phantomvk.identifier.provider.ZuoyebangContentProvider
 import com.phantomvk.identifier.provider.ZuoyebangProvider
-import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SerialRunnable(
   config: ProviderConfig
 ) : AbstractProvider(config), Consumer, Disposable {
-
-  // A canceled subscriber must not cancel a query that still has other subscribers.
-  private val disposed = AtomicBoolean()
 
   init {
     setConsumer(this)
   }
 
   override fun run() {
-    if (disposed.get()) {
+    if (isDisposed) {
       return
     }
 
@@ -74,13 +69,6 @@ internal class SerialRunnable(
     if (cached != null) {
       invokeCallback { it.onSuccess(cached) }
       return
-    }
-
-    if (config.isMergeRequests) {
-      val isExist = CacheCenter.putRunnable(config.getCacheKey(), this)
-      if (isExist) {
-        return
-      }
     }
 
     config.executor.execute {
@@ -176,31 +164,11 @@ internal class SerialRunnable(
   }
 
   override fun onError(msg: String, throwable: Throwable?) {
-    if (config.isMergeRequests) {
-      completeMergedRequest { it.onError(msg, throwable) }
-      return
-    }
-
     invokeCallback { it.onError(msg, throwable) }
   }
 
   override fun onSuccess(result: IdentifierResult) {
-    if (config.isMergeRequests) {
-      completeMergedRequest { it.onSuccess(result) }
-      return
-    }
-
     invokeCallback { it.onSuccess(result) }
-  }
-
-  private fun completeMergedRequest(callback: (Consumer) -> Unit) {
-    val subscribers = removeRunnableSet(config.getCacheKey(), this)
-    cancelQuery()
-    subscribers?.forEach { subscriber ->
-      subscriber.invokeCallback { consumer ->
-        try { callback(consumer) } catch (_: Throwable) { }
-      }
-    }
   }
 
   override fun dispose() {
@@ -208,26 +176,12 @@ internal class SerialRunnable(
   }
 
   override fun isDisposed(): Boolean {
-    return disposed.get()
-  }
-
-  private fun cancelQuery() {
-    if (config.isDisposed.compareAndSet(false, true)) {
-      config.clearServiceConn().forEach { unbindServiceQuietly(it) }
-    }
+    return config.isDisposed.get()
   }
 
   private fun invokeCallback(callback: ((Consumer) -> Unit)?) {
-    if (disposed.get()) {
-      return
-    }
-
-    if (disposed.compareAndSet(false, true)) {
-      if (config.isMergeRequests) {
-        CacheCenter.removeRunnable(config.getCacheKey(), this)?.cancelQuery()
-      } else {
-        cancelQuery()
-      }
+    if (config.isDisposed.compareAndSet(false, true)) {
+      config.clearServiceConn().forEach { unbindServiceQuietly(it) }
 
       val consumer = config.consumer
       config.consumer = null
